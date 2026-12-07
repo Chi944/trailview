@@ -41,7 +41,12 @@ export function App() {
   const [breakdownOpen, setBreakdownOpen] = useState(false)
   const [auditOpen, setAuditOpen] = useState(false)
   const loader = useLogLoader(dispatch, state.loading)
-  const loadFile = (file: File) => loader.start({ name: file.name, source: file, side: 'main' })
+  // Two files picked or dropped together: the first opens, then the second as its comparison.
+  const pendingCompare = useRef<File | undefined>(undefined)
+  const loadFile = (file: File, second?: File) => {
+    pendingCompare.current = second
+    loader.start({ name: file.name, source: file, side: 'main' })
+  }
   // On the start screen, Ctrl+V (or Cmd+V) opens a copied log or file.
   const startLoad = loader.start
   const loadPasted = useCallback(
@@ -52,6 +57,18 @@ export function App() {
     [startLoad],
   )
   usePastedLog(loadPasted, state.file === undefined && state.loading === undefined)
+  useEffect(() => {
+    const second = pendingCompare.current
+    if (!second) return
+    if (state.file) {
+      pendingCompare.current = undefined
+      dispatch({ type: 'startCompare' })
+      startLoad({ name: second.name, source: second, side: 'compare' })
+    } else if (!state.loading) {
+      // The first file failed or was cancelled, so there is nothing to compare with.
+      pendingCompare.current = undefined
+    }
+  }, [state.file, state.loading, startLoad])
   const loadSample = (name: string, text: string) => dispatch({ type: 'loaded', name, text, sample: true })
 
   const run = state.file?.runs[state.runIndex]
@@ -145,7 +162,7 @@ export function App() {
       <main className="empty">
         <h1>Trailview</h1>
         <p className="lede">See an agent run as a timeline. Your log is read in this tab and never leaves your machine.</p>
-        <FilePicker onFile={loadFile} disabled={state.loading !== undefined} pasteHint />
+        <FilePicker onFile={loadFile} disabled={state.loading !== undefined} pasteHint pair />
         {state.loading && <LoadingStatus loading={state.loading} onCancel={loader.stop} />}
         {state.loadError && (
           <p role="alert" className="error-text">

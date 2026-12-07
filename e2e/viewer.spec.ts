@@ -406,3 +406,20 @@ test('paste a copied log onto the start screen to open it', async ({ page }) => 
   await expect(page.getByText('2 of 2 shown')).toBeVisible()
   await expect(page.getByRole('option', { name: /copied b/ })).toBeVisible()
 })
+
+test('pick two files at once to compare them', async ({ page }) => {
+  await page.goto('/')
+  const run = (id: string, tools: string[]) =>
+    Buffer.from(
+      [
+        JSON.stringify({ type: 'run.start', v: 1, run_id: id, id: `${id}-s`, ts: '2026-10-20T08:00:00.000Z', agent: { name: 'bot' } }),
+        ...tools.map((tool, i) => JSON.stringify({ type: 'tool.call', run_id: id, id: `${id}-t${i}`, ts: '2026-10-20T08:00:01.000Z', step: i + 1, tool, duration_ms: 5, status: 'ok' })),
+      ].join('\n'),
+    )
+  await page.getByTestId('file-input').setInputFiles([
+    { name: 'before.jsonl', mimeType: 'application/x-ndjson', buffer: run('before', ['read', 'write']) },
+    { name: 'after.jsonl', mimeType: 'application/x-ndjson', buffer: run('after', ['read', 'delete']) },
+  ])
+  await expect(page.getByRole('heading', { name: 'Comparing two runs' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Comparing two runs' })).toContainText('after.jsonl')
+})

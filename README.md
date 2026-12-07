@@ -20,7 +20,7 @@ It runs entirely in your browser, locally or as a static site. There is no accou
 - **Approvals**: who approved or rejected each action, why, and how long the run waited.
 - **Retries, crashes and sub-agents**: retried calls fold into one row, calls that never returned show as unfinished, and sub-agent work nests under the call that started it.
 - **Search** inside every prompt, output and tool payload, with `"phrases"` and `field:value` terms.
-- **Compare** two runs, aligned by the models and tools they called, with the first point of difference.
+- **Compare** two runs, aligned by the models and tools they called, with the first point of difference. Pick or drop two files at once to go straight to the comparison.
 - **Shareable links** to any event, and **Markdown export** for issues and pull requests.
 - **Keyboard first**, and fast: a 20,000-event log loads in about half a second.
 
