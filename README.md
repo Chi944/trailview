@@ -21,7 +21,7 @@ It runs entirely in your browser, locally or as a static site. There is no accou
 - **Retries, crashes and sub-agents**: retried calls fold into one row, calls that never returned show as unfinished, and sub-agent work nests under the call that started it.
 - **Search** inside every prompt, output and tool payload, with `"phrases"` and `field:value` terms.
 - **Compare** two runs, aligned by the models and tools they called, with the first point of difference. Pick or drop two files at once to go straight to the comparison.
-- **Shareable links** to any event, and **Markdown export** for issues and pull requests.
+- **Shareable links** to any event, **Markdown export** for issues and pull requests, and **Copy as JSONL** on any event, which turns a span from any format into a Trailview line for a test fixture or bug report.
 - **Keyboard first**, and fast: a 20,000-event log loads in about half a second.
 
 ## Quick start
@@ -35,7 +35,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173 and load a file, or paste a copied log with Ctrl+V (Cmd+V on a Mac). Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane.
+Then open http://localhost:5173 and load a file, or paste a copied log with Ctrl+V (Cmd+V on a Mac). Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane. In a file with several runs, `[` and `]` move between them.
 
 **Using your own agent?** [Try Trailview on your own logs](docs/your-own-logs.md) walks through exporting OpenTelemetry or LangSmith traces, or adding a ten-line logger that writes Trailview's format.
 

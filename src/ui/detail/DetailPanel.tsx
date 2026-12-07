@@ -8,6 +8,7 @@ import { formatDuration } from '../format.ts'
 import { describeEvent } from '../timeline/describe.ts'
 import { JsonView } from './JsonView.tsx'
 import { Fields, Section } from './parts.tsx'
+import { rawLines, rawValue } from './rawLines.ts'
 import {
   AgentCallDetail,
   ApprovalDetail,
@@ -47,7 +48,7 @@ export function DetailPanel({ run, item, onClose }: Props) {
           </h2>
         </div>
         <div className="detail__actions">
-          <CopyLink key={item.id} />
+          <CopyButton key={item.id} label="Copy link" text={() => location.href} failed="Copy the address bar instead" />
           <button type="button" className="button" onClick={onClose} aria-label="Close details (Esc)">
             ✕
           </button>
@@ -69,10 +70,13 @@ export function DetailPanel({ run, item, onClose }: Props) {
         </Section>
       )}
       <Section title={item.events.length > 1 ? 'Raw events' : 'Raw event'}>
+        <div className="detail__copy">
+          <CopyButton key={item.id} label="Copy as JSONL" text={() => rawLines(item.events)} failed="Could not copy; select the text below instead" />
+        </div>
         {item.events.map((e) => (
           <div key={e.event.id}>
             <div className="muted mono">line {e.line}</div>
-            <JsonView value={(e.kind === 'known' && e.source) || e.event} openDepth={1} />
+            <JsonView value={rawValue(e)} openDepth={1} />
           </div>
         ))}
       </Section>
@@ -80,22 +84,23 @@ export function DetailPanel({ run, item, onClose }: Props) {
   )
 }
 
-// The address bar already links to the open event, so copying it is enough.
-// Keyed by the event, so the feedback resets when another event opens.
-function CopyLink() {
+// Copies text and says whether it worked. Keyed by the event, so the feedback
+// resets when another event opens. The address bar already links to the open
+// event, so copying it is enough for a link.
+function CopyButton({ label, text, failed }: { label: string; text: () => string; failed: string }) {
   const [copied, setCopied] = useState<'copied' | 'failed'>()
   const copy = () =>
-    navigator.clipboard.writeText(location.href).then(
+    navigator.clipboard.writeText(text()).then(
       () => setCopied('copied'),
       () => setCopied('failed'),
     )
   return (
     <>
       <button type="button" className="button" onClick={() => void copy()}>
-        Copy link
+        {label}
       </button>
       <span role="status" className="muted">
-        {copied === 'copied' ? 'Copied' : copied === 'failed' ? 'Copy the address bar instead' : ''}
+        {copied === 'copied' ? 'Copied' : copied === 'failed' ? failed : ''}
       </span>
     </>
   )

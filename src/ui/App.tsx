@@ -133,6 +133,16 @@ export function App() {
     dispatch({ type: 'select', id })
     if (state.detailOpen) dispatch({ type: 'openDetail', id })
   }, [groups, hits, state.selectedId, state.collapsed, state.detailOpen])
+  // [ and ] move to the previous or next run in a file that holds several.
+  const runCount = state.file?.runs.length ?? 0
+  const switchRun = useCallback(
+    (delta: 1 | -1) => {
+      const index = state.runIndex + delta
+      if (state.comparing || index < 0 || index >= runCount) return
+      dispatch({ type: 'selectRun', index })
+    },
+    [state.runIndex, state.comparing, runCount],
+  )
   const detailItem = state.detailOpen ? run?.items.find((i) => i.id === state.selectedId) : undefined
 
   const keys = useMemo(
@@ -144,6 +154,8 @@ export function App() {
       c: () => setBreakdownOpen((open) => !open),
       u: () => setAuditOpen((open) => !open),
       a: () => document.querySelector<HTMLElement>(`#${LANE_ID} [tabindex="0"]`)?.focus(),
+      '[': () => switchRun(-1),
+      ']': () => switchRun(1),
       n: () => stepToHit(1),
       N: () => stepToHit(-1),
       Escape: () => {
@@ -153,7 +165,7 @@ export function App() {
         else if (document.activeElement?.id === SEARCH_INPUT_ID) document.querySelector<HTMLElement>(TIMELINE_SELECTOR)?.focus()
       },
     }),
-    [helpOpen, state.comparing, state.detailOpen, state.filters.errorsOnly, stepToHit],
+    [helpOpen, state.comparing, state.detailOpen, state.filters.errorsOnly, stepToHit, switchRun],
   )
   useGlobalKeys(keys, state.file !== undefined)
 
