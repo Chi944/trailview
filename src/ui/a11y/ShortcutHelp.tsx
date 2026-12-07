@@ -7,6 +7,7 @@ export const SHORTCUTS: [string, string][] = [
   ['Enter', 'Open the selected event'],
   ['← →', 'Fold or unfold the sub-agent on the current row, or else collapse or expand its step'],
   ['Esc', 'Close the detail panel or this list'],
+  ['[ / ]', 'Previous or next run, in a file with several'],
   ['/', 'Search events'],
   ['n / N or Enter / Shift+Enter in the search box', 'Next or previous search match'],
   ['e', 'Toggle errors only'],
