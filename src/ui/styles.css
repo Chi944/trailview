@@ -1003,10 +1003,15 @@ kbd {
   background: var(--surface-2);
 }
 
-.detail__actions {
+.detail__actions,
+.detail__copy {
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+.detail__copy {
+  margin-bottom: 0.5rem;
 }
 
 .export {
