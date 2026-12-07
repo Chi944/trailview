@@ -4,6 +4,7 @@ import { IssuesPanel } from './import/IssuesPanel.tsx'
 import { SampleMenu } from './import/SampleMenu.tsx'
 import { LoadingStatus } from './import/LoadingStatus.tsx'
 import { useLogLoader } from './import/useLogLoader.ts'
+import { usePastedLog, type Pasted } from './import/usePastedLog.ts'
 import { SAMPLES } from './import/samples.ts'
 import { RunHeader } from './run/RunHeader.tsx'
 import { TotalsBar } from './run/TotalsBar.tsx'
@@ -31,6 +32,7 @@ import { useSettled } from './useSettled.ts'
 const TIMELINE_SELECTOR = '.timeline'
 const LARGE_RUN_ITEMS = 20_000
 const SETTLE_MS = 250
+const PASTED_NAME = 'pasted log'
 
 export function App() {
   // A link's target is read before the first render, so the hash is not cleared before it is used.
@@ -40,6 +42,16 @@ export function App() {
   const [auditOpen, setAuditOpen] = useState(false)
   const loader = useLogLoader(dispatch, state.loading)
   const loadFile = (file: File) => loader.start({ name: file.name, source: file, side: 'main' })
+  // On the start screen, Ctrl+V (or Cmd+V) opens a copied log or file.
+  const startLoad = loader.start
+  const loadPasted = useCallback(
+    (pasted: Pasted) =>
+      pasted.kind === 'file'
+        ? startLoad({ name: pasted.file.name, source: pasted.file, side: 'main' })
+        : startLoad({ name: PASTED_NAME, source: pasted.text, side: 'main' }),
+    [startLoad],
+  )
+  usePastedLog(loadPasted, state.file === undefined && state.loading === undefined)
   const loadSample = (name: string, text: string) => dispatch({ type: 'loaded', name, text, sample: true })
 
   const run = state.file?.runs[state.runIndex]
@@ -133,7 +145,7 @@ export function App() {
       <main className="empty">
         <h1>Trailview</h1>
         <p className="lede">See an agent run as a timeline. Your log is read in this tab and never leaves your machine.</p>
-        <FilePicker onFile={loadFile} disabled={state.loading !== undefined} />
+        <FilePicker onFile={loadFile} disabled={state.loading !== undefined} pasteHint />
         {state.loading && <LoadingStatus loading={state.loading} onCancel={loader.stop} />}
         {state.loadError && (
           <p role="alert" className="error-text">

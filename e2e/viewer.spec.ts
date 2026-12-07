@@ -391,3 +391,18 @@ test('open a gzip-compressed log without unzipping it first', async ({ page }) =
   await expect(page.getByText('3 of 3 shown')).toBeVisible()
   await expect(page.getByRole('option', { name: /archived b/ })).toBeVisible()
 })
+
+test('paste a copied log onto the start screen to open it', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText('or paste it')).toBeVisible()
+  const line = (id: string) => JSON.stringify({ type: 'log', run_id: 'pasted', id, ts: '2026-10-20T08:00:00.000Z', message: `copied ${id}` })
+  const text = [line('a'), line('b')].join('\n')
+  // Dispatched as the browser does for Ctrl+V; the e2e config has no DOM types, so the script is a string.
+  await page.evaluate(`(() => {
+    const data = new DataTransfer()
+    data.setData('text/plain', ${JSON.stringify(text)})
+    document.body.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true }))
+  })()`)
+  await expect(page.getByText('2 of 2 shown')).toBeVisible()
+  await expect(page.getByRole('option', { name: /copied b/ })).toBeVisible()
+})

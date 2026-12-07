@@ -35,7 +35,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173 and load a file. Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane.
+Then open http://localhost:5173 and load a file, or paste a copied log with Ctrl+V (Cmd+V on a Mac). Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane.
 
 **Using your own agent?** [Try Trailview on your own logs](docs/your-own-logs.md) walks through exporting OpenTelemetry or LangSmith traces, or adding a ten-line logger that writes Trailview's format.
 
