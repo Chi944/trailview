@@ -1,3 +1,4 @@
+import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 
 test('load a sample, filter to errors, open a step with the keyboard and read the totals', async ({ page }) => {
@@ -380,4 +381,13 @@ test('focus follows the keyboard into and out of the shortcut list and the compa
   // Leaving it returns focus to the timeline.
   await page.keyboard.press('Escape')
   await expect(timeline).toBeFocused()
+})
+
+test('open a gzip-compressed log without unzipping it first', async ({ page }) => {
+  await page.goto('/')
+  const line = (id: string) => JSON.stringify({ type: 'log', run_id: 'zipped', id, ts: '2026-10-20T08:00:00.000Z', message: `archived ${id}` })
+  const buffer = gzipSync(Buffer.from([line('a'), line('b'), line('c')].join('\n')))
+  await page.getByTestId('file-input').setInputFiles({ name: 'archive.jsonl.gz', mimeType: 'application/gzip', buffer })
+  await expect(page.getByText('3 of 3 shown')).toBeVisible()
+  await expect(page.getByRole('option', { name: /archived b/ })).toBeVisible()
 })

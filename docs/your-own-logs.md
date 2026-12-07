@@ -35,7 +35,7 @@ service:
 otelcol-contrib --config collector.yaml
 ```
 
-Point your agent's OTLP exporter at `http://127.0.0.1:4318` (for most SDKs, `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`), run the agent, and open `traces.jsonl`. Each trace becomes one run. A single exported OTLP JSON document works too.
+Point your agent's OTLP exporter at `http://127.0.0.1:4318` (for most SDKs, `OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318`), run the agent, and open `traces.jsonl`. Each trace becomes one run. A single exported OTLP JSON document works too, and so does a gzip-compressed file (`traces.jsonl.gz`).
 
 Spans without `gen_ai.operation.name`, such as HTTP or database spans, are skipped, and Trailview shows one warning with their count. OpenTelemetry has no field for approvals, so if you want them in the timeline, add `trailview.approval.request` and `trailview.approval.decision` span events to the `execute_tool` span; the attributes are listed in [the OpenTelemetry mapping](schema.md#opentelemetry-import).
 
