@@ -160,6 +160,21 @@ Trailview also opens OpenTelemetry traces in OTLP/JSON: the format the Collector
 | span start time and duration | `ts`, `duration_ms` |
 | span status `ERROR`, `error.type`, status message or `exception.message` | `status: "error"`, `error.type`, `error.message` |
 
+**Older conventions and OpenLLMetry.** Many instrumentations, including OpenLLMetry (the Traceloop SDK), still write earlier names. Trailview reads them where the current name is missing, so the table above applies to them too:
+
+| Older or OpenLLMetry attribute | Read as |
+|---|---|
+| `llm.request.type` `chat`, `completion`, `embedding` | `gen_ai.operation.name` `chat`, `text_completion`, `embeddings` |
+| `traceloop.span.kind` `workflow` or `agent` | `invoke_agent` (name from `traceloop.entity.name`, else `traceloop.workflow.name`; input and output from `traceloop.entity.input` and `traceloop.entity.output`) |
+| `traceloop.span.kind` `tool` | `execute_tool` (`traceloop.entity.name`, `traceloop.entity.input`, `traceloop.entity.output`) |
+| a span with `gen_ai.prompt.<n>.*` or `gen_ai.completion.<n>.*` and a model, but no operation | `chat` |
+| `gen_ai.prompt.<n>.role` and `.content` | `gen_ai.input.messages` |
+| `gen_ai.completion.<n>.role`, `.content`, `.finish_reason`, `.tool_calls.<m>.id`, `.name`, `.arguments` | `gen_ai.output.messages` and `gen_ai.response.finish_reasons` |
+| `gen_ai.usage.prompt_tokens`, `gen_ai.usage.completion_tokens` | `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` |
+| `gen_ai.usage.cache_read_input_tokens`, `gen_ai.usage.cache_creation_input_tokens` | the cache read and write counts |
+
+OpenLLMetry `task` spans have no GenAI operation, so they are skipped like other non-GenAI spans; the calls inside them still show.
+
 OTel counts cached tokens inside `gen_ai.usage.input_tokens`. Trailview keeps them separate, so `usage.input_tokens` is the OTel input count minus the cache read and write counts.
 
 OTel has no steps, retries or approvals, so Trailview derives or reads them:

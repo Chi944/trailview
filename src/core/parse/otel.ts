@@ -1,5 +1,6 @@
 import { SCHEMA_VERSION } from '../schema/events.ts'
 import { validateEvents, type EventRecord, type ParseIssue, type ParseResult } from './jsonl.ts'
+import { normalizeLegacyAttrs } from './otel-legacy.ts'
 
 // Adapter from OpenTelemetry traces in OTLP/JSON (the collector's file exporter
 // format) to Trailview events. Only spans that follow the GenAI semantic
@@ -129,6 +130,8 @@ function toSpan(raw: OtlpSpan, resource: Record<string, unknown>, line: number):
   if (!traceId || !spanId || startMs === undefined || endMs === undefined) return undefined
   const status = isObject(raw.status) ? raw.status : {}
   const code = status.code
+  const attrs = attributes(raw.attributes)
+  normalizeLegacyAttrs(attrs)
   return {
     line,
     traceId,
@@ -137,7 +140,7 @@ function toSpan(raw: OtlpSpan, resource: Record<string, unknown>, line: number):
     name: str(raw.name) ?? '',
     startMs,
     endMs: Math.max(endMs, startMs),
-    attrs: attributes(raw.attributes),
+    attrs,
     resource,
     events: list(raw.events)
       .filter(isObject)
