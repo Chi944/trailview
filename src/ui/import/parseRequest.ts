@@ -1,5 +1,6 @@
 import { loadLog } from '../../core/load.ts'
 import { encodeLog, type TransferMessage } from '../../core/transfer.ts'
+import { readLogText } from './readText.ts'
 
 // The messages between the page and the parse worker.
 export interface ParseRequest {
@@ -16,7 +17,7 @@ export type ParseResponse = TransferMessage | { type: 'error'; message: string }
 export async function handleParseRequest({ source }: ParseRequest, post: (message: ParseResponse) => void): Promise<void> {
   let parsed
   try {
-    const text = typeof source === 'string' ? source : await source.text()
+    const text = await readLogText(source)
     parsed = loadLog(text)
   } catch (err) {
     post({ type: 'error', message: (err as Error).message || String(err) })

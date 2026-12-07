@@ -38,7 +38,7 @@ export function FilePicker({ onFile, label = 'Open a log file', disabled = false
       <input
         ref={input}
         type="file"
-        accept=".jsonl,.ndjson,.json,.txt,application/x-ndjson"
+        accept=".jsonl,.ndjson,.json,.txt,.gz,application/x-ndjson,application/gzip"
         hidden
         data-testid="file-input"
         onChange={(e) => {

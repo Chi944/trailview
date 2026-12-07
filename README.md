@@ -41,7 +41,7 @@ Then open http://localhost:5173 and load a file. Press `?` for keyboard shortcut
 
 ## Log format
 
-Trailview reads four formats and detects which one a file is from its content:
+Trailview reads four formats and detects which one a file is from its content. Any of them can also be gzip-compressed (`.jsonl.gz`, rotated or archived logs): it is decompressed in the browser, so there is no need to unzip it first.
 
 - its own JSONL format, one JSON event per line;
 - OpenTelemetry traces exported as OTLP JSON that follow the GenAI semantic conventions;
