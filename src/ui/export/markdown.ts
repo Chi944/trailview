@@ -5,7 +5,7 @@ import { isUnfinished } from '../../core/derive/starts.ts'
 import { describeEvent } from '../timeline/describe.ts'
 import { groupItems, itemSpan } from '../timeline/groups.ts'
 import { formatDuration, formatTokens, formatUsd } from '../format.ts'
-import { costByAgent, costByModel, type CostRow } from '../../core/derive/breakdown.ts'
+import { costByAgent, costByModel, timeByTool, type CostRow } from '../../core/derive/breakdown.ts'
 import { AUDIT_FLAG_LABELS, auditTrail, decidedBy } from '../../core/derive/audit.ts'
 
 export interface MarkdownInput {
@@ -44,6 +44,10 @@ export function runMarkdown({ run, fileName, filters = NO_FILTERS, link }: Markd
   if (models.length > 1) lines.push('', `**Cost by model** ${models.map((r) => costPart(r, t.costUsd)).join(' · ')}`)
   const agents = costByAgent(run.items, run.pricing, run.agent?.name)
   if (agents.length) lines.push('', `**Cost by agent** ${agents.map((r) => costPart({ ...r, label: `${'↳ '.repeat(r.depth)}${r.label}` }, t.costUsd)).join(' · ')}`)
+  const tools = timeByTool(run.items)
+  if (tools.length) {
+    lines.push('', `**Time by tool** ${tools.map((r) => `${cell(r.tool)} ${formatDuration(r.totalMs)} (${r.calls} call${r.calls === 1 ? '' : 's'}${r.errors ? `, ${r.errors} failed` : ''}, slowest ${formatDuration(r.maxMs)})`).join(' · ')}`)
+  }
   if (run.error) lines.push('', `> **${cell(run.error.type)}**: ${cell(run.error.message)}`)
   lines.push(...auditLines(run))
 

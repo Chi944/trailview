@@ -16,7 +16,7 @@ It runs entirely in your browser, locally or as a static site. There is no accou
 
 - **Four input formats**, detected from the content: Trailview's own [JSONL format](docs/schema.md), OpenTelemetry traces that follow the GenAI semantic conventions (older names and OpenLLMetry's included), LangSmith exports from LangChain and LangGraph, and OpenAI Agents SDK traces.
 - **Timeline and detail panel** for every step, model call, tool call, approval and error, with the raw event one click away.
-- **Token and cost totals**, with a breakdown per model and per sub-agent.
+- **Token and cost totals**, with a breakdown per model and per sub-agent, and the time spent in each tool.
 - **Approvals**: who approved or rejected each action, why, and how long the run waited.
 - **Retries, crashes and sub-agents**: retried calls fold into one row, calls that never returned show as unfinished, and sub-agent work nests under the call that started it.
 - **Search** inside every prompt, output and tool payload, with `"phrases"` and `field:value` terms.
@@ -62,7 +62,7 @@ The search box looks inside every event: prompts, model output, tool inputs and 
 
 ## Cost breakdown
 
-Press **Cost breakdown** under the totals, or `c`, to see where the tokens and money went: per model, and when the run used sub-agents, per agent. An agent's own cost leaves out the sub-agents it called and a last column adds them back, so the own costs add up to the run total. Every attempt of a retried call counts. Markdown exports include the same breakdown.
+Press **Cost breakdown** under the totals, or `c`, to see where the tokens, money and time went: per model, per agent when the run used sub-agents, and per tool, with each tool's calls, failures, total time and its slowest call (click it to open that call). An agent's own cost leaves out the sub-agents it called and a last column adds them back, so the own costs add up to the run total. Every attempt of a retried call counts. Markdown exports include the same breakdown.
 
 ## Approvals and audit trail
 

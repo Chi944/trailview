@@ -243,7 +243,15 @@ test('break the cost down by model and by sub-agent', async ({ page }) => {
     (await page.locator('.totals__item', { hasText: 'Cost' }).locator('dd').innerText()).replace(' *', ''),
   )
 
-  await page.keyboard.press('c')
+  // Time by tool: the slowest call of the first (slowest) tool opens in the detail panel.
+  const byTool = page.getByRole('table', { name: 'Time by tool' })
+  await expect(byTool.getByRole('rowheader').first()).toBeVisible()
+  const slowest = byTool.getByRole('row').nth(1).getByRole('button')
+  const id = (await slowest.locator('.mono').innerText()).trim()
+  await slowest.click()
+  await expect(page).toHaveURL(new RegExp(`event=${id}`))
+
+  await page.locator('#cost-breakdown summary').click()
   await expect(byAgent).toBeHidden()
 })
 
