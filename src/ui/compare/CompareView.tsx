@@ -1,8 +1,10 @@
 import { useMemo, useRef } from 'react'
 import type { Run } from '../../core/model/run.ts'
-import { compareRuns, type StepPair, type StepSummary, type TotalsRow } from '../../core/compare/compare.ts'
-import { formatDuration, formatTokens, formatUsd } from '../format.ts'
+import { compareRuns, type StepSummary } from '../../core/compare/compare.ts'
 import { runLabel } from './labels.ts'
+import { deltaClass, describeDivergence, describeStep, formatDelta, formatValue, stepStats } from './text.ts'
+import { ExportButtons } from '../export/ExportButtons.tsx'
+import { compareMarkdown } from '../export/compareMarkdown.ts'
 import { useFocusOnMount } from '../a11y/useFocusOnMount.ts'
 
 interface Side {
@@ -42,6 +44,11 @@ export function CompareView({ a, b, bRuns, bIndex, onSelectB, onChange, onDone }
               </select>
             </label>
           )}
+          <ExportButtons
+            markdown={() => compareMarkdown({ a, b, result })}
+            fileName={`compare-${a.run.id}-${b.run.id}.md`}
+            title="Copy the comparison as Markdown, for a pull request or an issue"
+          />
           <button type="button" className="button" onClick={onChange}>
             Pick another run
           </button>
@@ -134,23 +141,15 @@ function RunCard({ label, side }: { label: string; side: Side }) {
   )
 }
 
-function describeDivergence(pair: StepPair | undefined): string {
-  if (!pair) return 'Both runs took the same steps, calling the same models and tools, and their approvals ended the same way.'
-  if (pair.a && pair.b) return `The runs first differ at A step ${pair.a.step} / B step ${pair.b.step}, where an approval ended differently.`
-  if (pair.a) return `The runs first differ at A step ${pair.a.step}, which B has no matching step for.`
-  return `The runs first differ at B step ${pair.b!.step}, which A has no matching step for.`
-}
-
 function StepCell({ step }: { step: StepSummary | undefined }) {
   if (!step) return <span className="muted">No matching step</span>
   return (
     <div className="step-cell">
       <div>
-        {step.models.join(', ') || <span className="muted">no model call</span>}
-        {step.tools.length > 0 && <> → {step.tools.join(', ')}</>}
+        {step.models.length ? describeStep(step) : <span className="muted">{describeStep(step)}</span>}
       </div>
       <div className="muted">
-        {formatTokens(step.inputTokens)} in / {formatTokens(step.outputTokens)} out · {formatUsd(step.costUsd)} · {formatDuration(step.durationMs)}
+        {stepStats(step)}
         {step.errors > 0 && <span className="error-text"> · {step.errors} error{step.errors > 1 ? 's' : ''}</span>}
       </div>
       {step.approvals.map((approval, i) => (
@@ -160,28 +159,4 @@ function StepCell({ step }: { step: StepSummary | undefined }) {
       ))}
     </div>
   )
-}
-
-function formatValue(row: TotalsRow, value: number, run: Run): string {
-  if (row.key === 'wallMs' || row.key === 'waitMs') return formatDuration(value)
-  if (row.key === 'costUsd') return `${formatUsd(value)}${run.totals.costEstimated ? ' est.' : ''}`
-  return formatTokens(value)
-}
-
-function formatDelta(row: TotalsRow): string {
-  if (row.delta === 0) return 'same'
-  const sign = row.delta > 0 ? '+' : '−'
-  const size = Math.abs(row.delta)
-  let text: string
-  if (row.key === 'wallMs' || row.key === 'waitMs') text = formatDuration(size)
-  else if (row.key === 'costUsd') text = formatUsd(size)
-  else text = formatTokens(size)
-  const pct = row.a !== 0 ? ` (${sign}${Math.round((size / row.a) * 100)}%)` : ''
-  return `${sign}${text}${pct}`
-}
-
-function deltaClass(row: TotalsRow): string | undefined {
-  if (row.delta === 0) return 'muted'
-  if (!row.lowerIsBetter) return undefined
-  return row.delta > 0 ? 'delta delta--worse' : 'delta delta--better'
 }
