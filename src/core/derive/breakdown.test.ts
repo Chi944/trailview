@@ -3,7 +3,7 @@ import subagents from '../../../samples/dev-lead-subagents.jsonl?raw'
 import { parseLog } from '../parse/detect.ts'
 import { buildRuns } from '../model/run.ts'
 import { at, ev, runsFrom } from '../../test/helpers.ts'
-import { costByAgent, costByModel } from './breakdown.ts'
+import { costByAgent, costByModel, timeByTool } from './breakdown.ts'
 
 const call = (id: string, s: number, model: string, extra: Record<string, unknown> = {}) =>
   ev({ type: 'model.call', id, ts: at(s), provider: 'p', model, duration_ms: 10, status: 'ok', usage: { input_tokens: 100, output_tokens: 10 }, ...extra })
@@ -63,5 +63,40 @@ describe('costByAgent', () => {
     expect(rows[0]!.totalUsd).toBeCloseTo(run!.totals.costUsd, 10)
     const models = costByModel(run!.items, run!.pricing)
     expect(models.reduce((n, r) => n + r.costUsd, 0)).toBeCloseTo(run!.totals.costUsd, 10)
+  })
+})
+
+describe('timeByTool', () => {
+  const tool = (id: string, s: number, name: string, ms: number, extra: Record<string, unknown> = {}) =>
+    ev({ type: 'tool.call', id, ts: at(s), tool: name, duration_ms: ms, status: 'ok', ...extra })
+
+  it('sums every attempt per tool, sorted by total time, and points at the slowest row', () => {
+    const [run] = runsFrom([
+      tool('a', 1, 'grep', 100),
+      tool('b', 2, 'fetch', 900, { status: 'error' }),
+      tool('c', 3, 'fetch', 2000, { retry_of: 'b', attempt: 2 }),
+      tool('d', 4, 'grep', 300),
+      tool('e', 5, 'ls', 300),
+    ])
+    const rows = timeByTool(run!.items)
+    expect(rows.map((r) => [r.tool, r.calls, r.errors, r.totalMs, r.maxMs, r.slowestId])).toEqual([
+      ['fetch', 2, 1, 2900, 2000, 'b'],
+      ['grep', 2, 0, 400, 300, 'd'],
+      ['ls', 1, 0, 300, 300, 'e'],
+    ])
+  })
+
+  it('counts a call that never returned as an unfinished error', () => {
+    const [run] = runsFrom([
+      ev({ type: 'tool.start', id: 's', ts: at(1), tool: 'deploy' }),
+      ev({ type: 'model.call', id: 'm', ts: at(4), provider: 'p', model: 'x', duration_ms: 1000, status: 'ok' }),
+    ])
+    const [row] = timeByTool(run!.items)
+    expect(row).toMatchObject({ tool: 'deploy', calls: 1, errors: 1, unfinished: 1, totalMs: 4000 })
+  })
+
+  it('returns nothing for a run without tool calls', () => {
+    const [run] = runsFrom([call('a', 1, 'm')])
+    expect(timeByTool(run!.items)).toEqual([])
   })
 })

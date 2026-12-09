@@ -113,3 +113,39 @@ export function costByAgent(items: TimelineItem[], pricing: PriceTable = {}, mai
   }
   return [...rows.values()]
 }
+
+// One row of the time breakdown: every call of one tool. Every attempt
+// counts; a call that never returned counts as an error and as unfinished,
+// with the time it had run when the log stops.
+export interface ToolTimeRow {
+  tool: string
+  calls: number
+  errors: number
+  unfinished: number
+  totalMs: number
+  // The slowest single attempt, and the timeline item (row) that holds it.
+  maxMs: number
+  slowestId: string
+}
+
+// Tool calls grouped by tool, most total time first.
+export function timeByTool(items: TimelineItem[]): ToolTimeRow[] {
+  const rows = new Map<string, ToolTimeRow>()
+  for (const item of items) {
+    for (const parsed of item.events) {
+      if (parsed.kind !== 'known' || parsed.event.type !== 'tool.call') continue
+      const event = parsed.event
+      const row = rows.get(event.tool) ?? { tool: event.tool, calls: 0, errors: 0, unfinished: 0, totalMs: 0, maxMs: -1, slowestId: item.id }
+      rows.set(event.tool, row)
+      row.calls++
+      if (event.status === 'error') row.errors++
+      if ((event as { unfinished?: unknown }).unfinished === true) row.unfinished++
+      row.totalMs += event.duration_ms
+      if (event.duration_ms > row.maxMs) {
+        row.maxMs = event.duration_ms
+        row.slowestId = item.id
+      }
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.totalMs - a.totalMs || b.calls - a.calls || a.tool.localeCompare(b.tool))
+}
