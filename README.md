@@ -70,7 +70,7 @@ When a run paused for a person, a lane above the timeline shows each approval as
 
 ## Comparing runs
 
-Press **Compare** above a run to put it next to another run: one from the same file, another file, or a sample. Trailview lines up the steps by the models and tools they called, so a step one run added or skipped does not shift the rest, and it shows the first point where the runs differ along with the change in cost, tokens, duration, retries, errors and approval wait. The sample "Two runs to compare" shows v0.4.2 and v0.4.3 of the on-call digest agent.
+Press **Compare** above a run to put it next to another run: one from the same file, another file, or a sample. Trailview lines up the steps by the models and tools they called, so a step one run added or skipped does not shift the rest, and it shows the first point where the runs differ along with the change in cost, tokens, duration, retries, errors and approval wait. The sample "Two runs to compare" shows v0.4.2 and v0.4.3 of the on-call digest agent. **Copy as Markdown** and **Download .md** on the comparison give the same summary, totals and steps as a Markdown table, ready for the pull request that changed the agent.
 
 ## Linking to a step
 

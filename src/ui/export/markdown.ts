@@ -126,7 +126,7 @@ function describeFilters(filters: Filters): string {
 }
 
 // Keeps text on one table row and stops it being read as Markdown.
-function cell(text: string): string {
+export function cell(text: string): string {
   return text.replace(/\s+/g, ' ').replace(/([\\`*[\]<>|])/g, '\\$1').trim()
 }
 

@@ -114,7 +114,8 @@ test("see a sub-agent's work nested under it, fold it with the keyboard and read
   await expect(timeline.getByRole('option', { name: /Sub-agent: code-search/ })).toBeVisible()
 })
 
-test('compare two versions of an agent and see where they diverge', async ({ page }) => {
+test('compare two versions of an agent and see where they diverge', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   await page.goto('/')
   await page.getByRole('button', { name: /Two runs to compare/ }).click()
   await page.getByRole('button', { name: 'Compare' }).click()
@@ -125,6 +126,13 @@ test('compare two versions of an agent and see where they diverge', async ({ pag
   await expect(cost).toContainText('$0.0755')
   await expect(cost).toContainText('$0.0507')
   await expect(page.getByRole('table', { name: 'Steps' }).getByRole('row')).toHaveCount(7)
+
+  // The comparison copies as Markdown for a pull request.
+  await page.getByRole('button', { name: 'Copy as Markdown' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Copied as Markdown' })).toBeVisible()
+  const md = String(await page.evaluate('navigator.clipboard.readText()'))
+  expect(md).toContain('The runs first differ at A step 3')
+  expect(md).toMatch(/\| Cost \| \$0\.0755.*\| \$0\.0507/)
 
   await page.keyboard.press('Escape')
   await expect(page.getByRole('listbox', { name: 'Run timeline' })).toBeVisible()

@@ -4,9 +4,11 @@ interface Props {
   // Built on click, so the export always matches the filters on screen.
   markdown: () => string
   fileName: string
+  // Tooltip for Copy as Markdown.
+  title?: string
 }
 
-export function ExportButtons({ markdown, fileName }: Props) {
+export function ExportButtons({ markdown, fileName, title = 'Copy the run summary and the events shown as a Markdown table' }: Props) {
   const [done, setDone] = useState<string>()
   const copy = () =>
     navigator.clipboard.writeText(markdown()).then(
@@ -24,7 +26,7 @@ export function ExportButtons({ markdown, fileName }: Props) {
   }
   return (
     <span className="export">
-      <button type="button" className="button" onClick={() => void copy()} title="Copy the run summary and the events shown as a Markdown table">
+      <button type="button" className="button" onClick={() => void copy()} title={title}>
         Copy as Markdown
       </button>
       <button type="button" className="button" onClick={download}>
