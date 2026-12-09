@@ -475,3 +475,45 @@ test('copy the open event as a JSONL line', async ({ page, context }) => {
   expect(lines.at(-1)!.id).toBe(eventId)
   expect(lines.every((l) => typeof l.run_id === 'string')).toBe(true)
 })
+
+test('drop a file anywhere on an open run to open it instead, or two to compare', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: /Coding lead with sub-agents/ }).click()
+  await expect(page.getByRole('listbox', { name: 'Run timeline' })).toBeVisible()
+
+  const line = (run: string, tool: string) =>
+    [
+      JSON.stringify({ type: 'run.start', v: 1, run_id: run, id: `${run}-s`, ts: '2026-10-20T08:00:00.000Z', agent: { name: 'dropbot' } }),
+      JSON.stringify({ type: 'tool.call', run_id: run, id: `${run}-t`, ts: '2026-10-20T08:00:01.000Z', step: 1, tool, duration_ms: 5, status: 'ok' }),
+    ].join('\n')
+  // Drag files over the timeline, then drop them there, outside any drop zone.
+  const fire = (types: string[], files?: [string, string][]) =>
+    page.evaluate(`(() => {
+      const files = ${JSON.stringify(files ?? null)}
+      if (files) {
+        window.__drag = new DataTransfer()
+        for (const [name, text] of files) window.__drag.items.add(new File([text], name))
+      }
+      const target = document.querySelector('[role="listbox"]')
+      for (const type of ${JSON.stringify(types)}) target.dispatchEvent(new DragEvent(type, { dataTransfer: window.__drag, bubbles: true, cancelable: true }))
+    })()`)
+  const overlay = page.getByText('Drop a log to open it, or two to compare them')
+  const drop = async (files: [string, string][]) => {
+    await fire(['dragenter', 'dragover'], files)
+    await expect(overlay).toBeVisible()
+    await fire(['drop'])
+    await expect(overlay).toBeHidden()
+  }
+
+  await drop([['dropped.jsonl', line('dropped', 'grep')]])
+  await expect(page.getByText('dropped.jsonl')).toBeVisible()
+  await expect(page.getByRole('listbox', { name: 'Run timeline' })).toContainText('grep')
+  await expect(page).toHaveURL(/file=dropped\.jsonl/)
+
+  await drop([
+    ['one.jsonl', line('one', 'read')],
+    ['two.jsonl', line('two', 'write')],
+  ])
+  await expect(page.getByRole('heading', { name: 'Comparing two runs' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Comparing two runs' })).toContainText('two.jsonl')
+})

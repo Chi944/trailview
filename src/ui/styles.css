@@ -1132,3 +1132,18 @@ kbd {
     animation: none;
   }
 }
+
+/* Shown while files are dragged over an open run. */
+.drop-overlay {
+  position: fixed;
+  inset: 0.75rem;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  pointer-events: none;
+  font-size: 1.2rem;
+  font-weight: 600;
+}

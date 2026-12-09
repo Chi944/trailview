@@ -5,6 +5,7 @@ import { SampleMenu } from './import/SampleMenu.tsx'
 import { LoadingStatus } from './import/LoadingStatus.tsx'
 import { useLogLoader } from './import/useLogLoader.ts'
 import { usePastedLog, type Pasted } from './import/usePastedLog.ts'
+import { useFileDrop } from './import/useFileDrop.ts'
 import { SAMPLES } from './import/samples.ts'
 import { RunHeader } from './run/RunHeader.tsx'
 import { TotalsBar } from './run/TotalsBar.tsx'
@@ -57,6 +58,8 @@ export function App() {
     [startLoad],
   )
   usePastedLog(loadPasted, state.file === undefined && state.loading === undefined)
+  // A file dropped anywhere on the page opens, in place of the open run; two open as a comparison.
+  const dropping = useFileDrop(([first, second]) => loadFile(first!, second), state.loading === undefined && !state.comparing)
   useEffect(() => {
     const second = pendingCompare.current
     if (!second) return
@@ -201,6 +204,17 @@ export function App() {
         onHelp={() => setHelpOpen(true)}
         onCompare={state.comparing ? undefined : () => dispatch({ type: 'startCompare' })}
       />
+      {!state.comparing && state.loading?.side === 'main' && <LoadingStatus loading={state.loading} onCancel={loader.stop} />}
+      {!state.comparing && state.loadError && (
+        <p role="alert" className="error-text">
+          {state.loadError}
+        </p>
+      )}
+      {dropping && (
+        <div className="drop-overlay" aria-hidden="true">
+          <span>Drop a log to open it, or two to compare them</span>
+        </div>
+      )}
       <IssuesPanel issues={file.issues} />
       {state.linkMiss && (
         <p role="status" className="notice">
