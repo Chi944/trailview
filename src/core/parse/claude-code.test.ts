@@ -132,6 +132,33 @@ describe('Claude Code import', () => {
     expect(ofType(events, 'error').map((e) => e.error)).toEqual([{ type: 'api_error', message: 'API Error: Request timed out.' }])
   })
 
+  it('does not call a new prompt\'s first request a retry of one Claude Code gave up on', () => {
+    const overloaded = { status: 529, error: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } }
+    const synthetic = (sec: number, text: string) => record('assistant', sec, { isApiErrorMessage: true, message: { id: `s${sec}`, model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text }] } })
+    const events = parse([
+      prompt(0, 'Go'),
+      record('system', 3, { subtype: 'api_error', level: 'error', error: overloaded }),
+      synthetic(4, 'API Error: Overloaded'),
+      prompt(10, 'Try again'),
+      assistant(12, 'msg_1', [{ type: 'text', text: 'Hi.' }]),
+    ])
+    const calls = ofType(events, 'model.call')
+    expect(calls.map((c) => [c.status, c.attempt, c.retry_of, c.step])).toEqual([
+      ['error', undefined, undefined, 1],
+      ['ok', undefined, undefined, 2],
+    ])
+    expect(ofType(events, 'run.end')[0]).toMatchObject({ status: 'succeeded', output: 'Hi.' })
+  })
+
+  it('ends the run as failed when its last request failed and was never answered', () => {
+    const overloaded = { status: 529, error: { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } } }
+    const synthetic = (sec: number, text: string) => record('assistant', sec, { isApiErrorMessage: true, message: { id: `s${sec}`, model: '<synthetic>', role: 'assistant', content: [{ type: 'text', text }] } })
+    const events = parse([prompt(0, 'Go'), record('system', 3, { subtype: 'api_error', level: 'error', error: overloaded }), synthetic(4, 'API Error: Overloaded')])
+    expect(ofType(events, 'run.end')[0]).toMatchObject({ status: 'failed', error: { type: 'overloaded_error', message: 'Overloaded', code: 529 } })
+    const timedOut = parse([prompt(0, 'Go'), synthetic(2, 'API Error: Request timed out.')])
+    expect(ofType(timedOut, 'run.end')[0]).toMatchObject({ status: 'failed', error: { type: 'api_error', message: 'API Error: Request timed out.' } })
+  })
+
   it('nests a sub-agent sidechain under the Task call that ran it, by agent id', () => {
     const side = { isSidechain: true, agentId: 'ag1' }
     const events = parse([
