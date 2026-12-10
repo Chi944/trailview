@@ -517,3 +517,24 @@ test('drop a file anywhere on an open run to open it instead, or two to compare'
   await expect(page.getByRole('heading', { name: 'Comparing two runs' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Comparing two runs' })).toContainText('two.jsonl')
 })
+
+test('open a Claude Code session and step between its errors with x', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByText(/Claude Code session files/)).toBeVisible()
+  await page.getByRole('button', { name: /Claude Code session/ }).click()
+  const timeline = page.getByRole('listbox', { name: 'Run timeline' })
+  await expect(timeline).toBeVisible()
+  await expect(page.getByLabel('Run totals').getByText('1 (1 rejected)')).toBeVisible()
+  await expect(timeline.getByRole('option', { name: /Sub-agent: Explore/ })).toContainText('5 nested')
+
+  await page.keyboard.press('x')
+  await expect(timeline.getByRole('option', { selected: true })).toContainText('claude-sonnet-5-5')
+  await page.keyboard.press('x')
+  const failedTests = timeline.getByRole('option', { selected: true })
+  await expect(failedTests).toContainText('Bash')
+  await expect(failedTests).toContainText('1 failed')
+  // Nothing was hidden on the way.
+  await expect(page.getByRole('checkbox', { name: 'Errors only' })).not.toBeChecked()
+  await page.keyboard.press('X')
+  await expect(timeline.getByRole('option', { selected: true })).toContainText('claude-sonnet-5-5')
+})

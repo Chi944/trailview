@@ -10,6 +10,7 @@ export const SHORTCUTS: [string, string][] = [
   ['[ / ]', 'Previous or next run, in a file with several'],
   ['/', 'Search events'],
   ['n / N or Enter / Shift+Enter in the search box', 'Next or previous search match'],
+  ['x / X', 'Next or previous error or failed call, without hiding the rest'],
   ['e', 'Toggle errors only'],
   ['c', 'Show or hide the cost breakdown'],
   ['u', 'Show or hide the approvals audit trail'],

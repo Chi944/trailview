@@ -35,7 +35,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173 and load a file, or paste a copied log with Ctrl+V (Cmd+V on a Mac). With a run open, drop another file anywhere on the page to open it instead, or drop two to compare them. Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane. In a file with several runs, `[` and `]` move between them.
+Then open http://localhost:5173 and load a file, or paste a copied log with Ctrl+V (Cmd+V on a Mac). With a run open, drop another file anywhere on the page to open it instead, or drop two to compare them. Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `x` jumps to the next error (`X` the previous one), `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane. In a file with several runs, `[` and `]` move between them.
 
 **Using your own agent?** [Try Trailview on your own logs](docs/your-own-logs.md) walks through exporting OpenTelemetry or LangSmith traces, opening a Claude Code session, or adding a ten-line logger that writes Trailview's format.
 

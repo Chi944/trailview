@@ -132,6 +132,11 @@ export function hitIds(groups: StepGroup[]): string[] {
   return groups.flatMap((g) => g.items.filter((i) => !g.context.has(i.id)).map((i) => i.id))
 }
 
+// Rows shown that failed or hold a failure, in order (context rows left out).
+export function errorIds(groups: StepGroup[]): string[] {
+  return groups.flatMap((g) => g.items.filter((i) => !g.context.has(i.id) && itemHasError(i)).map((i) => i.id))
+}
+
 // The next (delta 1) or previous (delta -1) hit from the selection, wrapping
 // around. A selection that is not a hit starts from where it sits in `order`.
 export function stepHit(order: string[], hits: string[], selectedId: string | undefined, delta: 1 | -1): string | undefined {

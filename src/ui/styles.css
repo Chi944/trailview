@@ -140,6 +140,26 @@ h2 {
   padding-left: 1.2rem;
 }
 
+.samples li + li {
+  margin-top: 0.3rem;
+}
+
+/* A button is an inline block, whose baseline is its last line: a title that
+   wraps would put the bullet beside its second line. */
+.samples .button--link {
+  vertical-align: top;
+}
+
+.formats a {
+  color: var(--accent);
+}
+
+.formats {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
 /* Viewer */
 .viewer {
   padding: 1rem;

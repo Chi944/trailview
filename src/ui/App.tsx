@@ -17,7 +17,7 @@ import { FilterBar, SEARCH_INPUT_ID } from './run/FilterBar.tsx'
 import { Timeline } from './timeline/Timeline.tsx'
 import { descendantsOf } from '../core/derive/nesting.ts'
 import { matchesFilters, queryTerms } from '../core/filter.ts'
-import { groupItems, hitIds, stepHit } from './timeline/groups.ts'
+import { errorIds, groupItems, hitIds, stepHit } from './timeline/groups.ts'
 import { ShortcutHelp } from './a11y/ShortcutHelp.tsx'
 import { DetailPanel } from './detail/DetailPanel.tsx'
 import { ComparePicker } from './compare/ComparePicker.tsx'
@@ -127,15 +127,17 @@ export function App() {
   // inside a collapsed step opens the step.
   const searching = queryTerms(filters.text).length > 0
   const hits = useMemo(() => (searching ? hitIds(groups) : []), [searching, groups])
-  const stepToHit = useCallback((delta: 1 | -1) => {
+  const errors = useMemo(() => errorIds(groups), [groups])
+  const stepTo = useCallback((targets: string[], delta: 1 | -1) => {
     const order = groups.flatMap((g) => g.items.map((i) => i.id))
-    const id = stepHit(order, hits, state.selectedId, delta)
+    const id = stepHit(order, targets, state.selectedId, delta)
     if (!id) return
     const key = groups.find((g) => g.items.some((i) => i.id === id))?.key
     if (key && state.collapsed.includes(key)) dispatch({ type: 'setCollapsed', key, collapsed: false })
     dispatch({ type: 'select', id })
     if (state.detailOpen) dispatch({ type: 'openDetail', id })
-  }, [groups, hits, state.selectedId, state.collapsed, state.detailOpen])
+  }, [groups, state.selectedId, state.collapsed, state.detailOpen])
+  const stepToHit = useCallback((delta: 1 | -1) => stepTo(hits, delta), [stepTo, hits])
   // [ and ] move to the previous or next run in a file that holds several.
   const runCount = state.file?.runs.length ?? 0
   const switchRun = useCallback(
@@ -161,6 +163,8 @@ export function App() {
       ']': () => switchRun(1),
       n: () => stepToHit(1),
       N: () => stepToHit(-1),
+      x: () => stepTo(errors, 1),
+      X: () => stepTo(errors, -1),
       Escape: () => {
         if (helpOpen) setHelpOpen(false)
         else if (state.comparing) dispatch({ type: 'stopCompare' })
@@ -168,7 +172,7 @@ export function App() {
         else if (document.activeElement?.id === SEARCH_INPUT_ID) document.querySelector<HTMLElement>(TIMELINE_SELECTOR)?.focus()
       },
     }),
-    [helpOpen, state.comparing, state.detailOpen, state.filters.errorsOnly, stepToHit, switchRun],
+    [helpOpen, state.comparing, state.detailOpen, state.filters.errorsOnly, stepToHit, stepTo, errors, switchRun],
   )
   useGlobalKeys(keys, state.file !== undefined)
 
@@ -178,6 +182,10 @@ export function App() {
         <h1>Trailview</h1>
         <p className="lede">See an agent run as a timeline. Your log is read in this tab and never leaves your machine.</p>
         <FilePicker onFile={loadFile} disabled={state.loading !== undefined} pasteHint pair />
+        <p className="formats">
+          Reads Trailview JSONL, OpenTelemetry GenAI traces, LangSmith exports, OpenAI Agents SDK traces and Claude Code session files, plain or
+          gzipped. <a href="https://github.com/Chi944/trailview/blob/main/docs/your-own-logs.md">How to get your own logs in</a>
+        </p>
         {state.loading && <LoadingStatus loading={state.loading} onCancel={loader.stop} />}
         {state.loadError && (
           <p role="alert" className="error-text">
