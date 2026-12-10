@@ -47,6 +47,8 @@ interface Scope {
   model?: string
   // The last request that failed with an API error, which the next call retries.
   failed?: { id: string; attempt: number }
+  // The error that ended the last request, while no later call has succeeded.
+  lastError?: { type: string; message: string; code?: number }
 }
 
 // True when the first records of the text are Claude Code transcript lines.
@@ -199,6 +201,8 @@ function sessionToEvents(sessionId: string, lines: Line[], summaries: Map<string
         const failed = scope.failed
         const attempt = failed ? failed.attempt + 1 : 1
         if (!failed) scope.step += 1
+        const error = apiError(value.error, content)
+        scope.lastError = error
         add(scope, line, {
           type: 'model.call',
           id,
@@ -208,7 +212,7 @@ function sessionToEvents(sessionId: string, lines: Line[], summaries: Map<string
           model: scope.model ?? 'unknown',
           duration_ms: Math.round(ms - startMs),
           status: 'error',
-          error: { ...apiError(value.error, content), retryable: true },
+          error: { ...error, retryable: true },
           ...(failed && { attempt, retry_of: failed.id }),
         })
         scope.failed = { id, attempt }
@@ -229,6 +233,9 @@ function sessionToEvents(sessionId: string, lines: Line[], summaries: Map<string
         closeModel(scope)
         const text = blocks.map((b) => str(b.text)).filter(Boolean).join('\n') || 'API error'
         if (text.startsWith('No response requested')) continue
+        // Claude Code gave up on the request, so the next call is a new request, not a retry.
+        scope.failed = undefined
+        scope.lastError ??= { type: 'api_error', message: text }
         add(scope, line, { type: 'error', id, ts: iso(ms), ...stepOf(scope), error: { type: 'api_error', message: text } })
         scope.prevMs = ms
         continue
@@ -240,6 +247,7 @@ function sessionToEvents(sessionId: string, lines: Line[], summaries: Map<string
         closeModel(scope)
         const failed = scope.failed
         scope.failed = undefined
+        scope.lastError = undefined
         if (!failed) scope.step += 1
         scope.model = model
         const startMs = Math.min(scope.prevMs ?? ms, ms)
@@ -293,6 +301,8 @@ function sessionToEvents(sessionId: string, lines: Line[], summaries: Map<string
     if (typeof content === 'string' || !userBlocks.some((b) => b.type === 'tool_result')) {
       const text = typeof content === 'string' ? content : userBlocks.map((b) => str(b.text)).filter(Boolean).join('\n')
       if (value.isMeta !== true && text.trim() !== '' && !sidechain) {
+        // A new prompt or an interrupt after a failed request: the next call is not a retry of it.
+        scope.failed = undefined
         if (text.startsWith(INTERRUPTED)) {
           add(scope, line, { type: 'log', id, ts: iso(ms), ...stepOf(scope), level: 'warn', message: 'Interrupted by the user' })
         } else if (value.isCompactSummary === true) {
@@ -416,7 +426,8 @@ function sessionToEvents(sessionId: string, lines: Line[], summaries: Map<string
       run_id: sessionId,
       id: `${sessionId}-end`,
       ts: iso(lastMs ?? firstMs),
-      status: 'succeeded',
+      // A session whose last request failed and was never answered ended on that error.
+      ...(root.lastError ? { status: 'failed', error: root.lastError } : { status: 'succeeded' }),
       ...(root.lastText !== undefined && { output: root.lastText }),
     },
   })

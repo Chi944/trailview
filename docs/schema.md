@@ -312,7 +312,7 @@ Claude Code keeps every session as a JSONL file in `~/.claude/projects/<project>
 
 Each response that is not a retry starts a new step. Records Claude Code marks `isMeta` and repeated records with a `uuid` already read (a resumed session repeats earlier ones) are skipped. Costs are estimated from the viewer's price table and marked "est.".
 
-A `tool_use` with no result means the session stopped while that tool ran: it becomes a `tool.start` and shows as unfinished, and the run has no `run.end`. Otherwise the run ends with the time of its last record and the last text the main conversation produced as its `output`. Claude Code logs no approval for a tool you allowed, so only rejections show in the approvals lane.
+A `tool_use` with no result means the session stopped while that tool ran: it becomes a `tool.start` and shows as unfinished, and the run has no `run.end`. Otherwise the run ends with the time of its last record and the last text the main conversation produced as its `output`. If the main conversation's last request failed and no later call succeeded, the run ends with `status: "failed"` and that request's error. An API error is only read as retried by the next model call when no new prompt came in between. Claude Code logs no approval for a tool you allowed, so only rejections show in the approvals lane.
 
 See [`samples/claude-code-flaky-test.jsonl`](../samples/claude-code-flaky-test.jsonl) for a complete session.
 
