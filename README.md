@@ -14,7 +14,7 @@ It runs entirely in your browser, locally or as a static site. There is no accou
 
 ## Features
 
-- **Four input formats**, detected from the content: Trailview's own [JSONL format](docs/schema.md), OpenTelemetry traces that follow the GenAI semantic conventions (older names and OpenLLMetry's included), LangSmith exports from LangChain and LangGraph, and OpenAI Agents SDK traces.
+- **Five input formats**, detected from the content: Trailview's own [JSONL format](docs/schema.md), OpenTelemetry traces that follow the GenAI semantic conventions (older names and OpenLLMetry's included), LangSmith exports from LangChain and LangGraph, OpenAI Agents SDK traces, and Claude Code session files.
 - **Timeline and detail panel** for every step, model call, tool call, approval and error, with the raw event one click away.
 - **Token and cost totals**, with a breakdown per model and per sub-agent, and the time spent in each tool.
 - **Approvals**: who approved or rejected each action, why, and how long the run waited.
@@ -37,18 +37,19 @@ npm run dev
 
 Then open http://localhost:5173 and load a file, or paste a copied log with Ctrl+V (Cmd+V on a Mac). With a run open, drop another file anywhere on the page to open it instead, or drop two to compare them. Press `?` for keyboard shortcuts: `j`/`k` move, `Enter` opens a step, `e` toggles errors only, `/` searches, `c` shows the cost breakdown, `u` the approvals audit trail, and `a` jumps to the approvals lane. In a file with several runs, `[` and `]` move between them.
 
-**Using your own agent?** [Try Trailview on your own logs](docs/your-own-logs.md) walks through exporting OpenTelemetry or LangSmith traces, or adding a ten-line logger that writes Trailview's format.
+**Using your own agent?** [Try Trailview on your own logs](docs/your-own-logs.md) walks through exporting OpenTelemetry or LangSmith traces, opening a Claude Code session, or adding a ten-line logger that writes Trailview's format.
 
 ## Log format
 
-Trailview reads four formats and detects which one a file is from its content. Any of them can also be gzip-compressed (`.jsonl.gz`, rotated or archived logs): it is decompressed in the browser, so there is no need to unzip it first.
+Trailview reads five formats and detects which one a file is from its content. Any of them can also be gzip-compressed (`.jsonl.gz`, rotated or archived logs): it is decompressed in the browser, so there is no need to unzip it first.
 
 - its own JSONL format, one JSON event per line;
 - OpenTelemetry traces exported as OTLP JSON that follow the GenAI semantic conventions;
 - LangSmith run exports from LangChain and LangGraph agents, as returned by the LangSmith SDK's `list_runs`;
-- OpenAI Agents SDK traces, the objects its `trace.export()` and `span.export()` return, written by the 15-line processor in [docs/schema.md](docs/schema.md#openai-agents-sdk-import).
+- OpenAI Agents SDK traces, the objects its `trace.export()` and `span.export()` return, written by the 15-line processor in [docs/schema.md](docs/schema.md#openai-agents-sdk-import);
+- Claude Code session transcripts, the `.jsonl` files it keeps in `~/.claude/projects/`, opened as they are.
 
-See [docs/schema.md](docs/schema.md) for the format and all three mappings from other tools, [samples/](samples/) for example runs, and [docs/your-own-logs.md](docs/your-own-logs.md) for how to get your own runs in.
+See [docs/schema.md](docs/schema.md) for the format and the mappings from the other four, [samples/](samples/) for example runs, and [docs/your-own-logs.md](docs/your-own-logs.md) for how to get your own runs in.
 
 If your agent can crash or be killed, also write a `model.start` or `tool.start` line when each call begins. A call that never finishes then shows as **unfinished**, so you can see what the run was waiting on when it stopped. The sample "Data backfill agent" shows one.
 

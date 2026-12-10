@@ -4,6 +4,7 @@ import JSONL from '../../../samples/oncall-digest.jsonl?raw'
 import OTLP from '../../../samples/otel-support-refund.json?raw'
 import LANGSMITH from '../../../samples/langsmith-sql-analyst.json?raw'
 import AGENTS from '../../../samples/openai-agents-support-triage.json?raw'
+import CLAUDE_CODE from '../../../samples/claude-code-flaky-test.jsonl?raw'
 
 const minify = (text: string) => JSON.stringify(JSON.parse(text))
 const perLine = (text: string) => (JSON.parse(text) as unknown[]).map((v) => JSON.stringify(v)).join('\n')
@@ -21,6 +22,7 @@ describe('format detection', () => {
     ['LangSmith runs, on one line', minify(LANGSMITH), 'langsmith'],
     ['OpenAI Agents, a JSON array', AGENTS, 'openai-agents'],
     ['OpenAI Agents, one item per line', perLine(AGENTS), 'openai-agents'],
+    ['a Claude Code session', CLAUDE_CODE, 'claude-code'],
     ['OpenAI Agents, a traces API page', JSON.stringify({ object: 'list', data: JSON.parse(AGENTS) }), 'openai-agents'],
   ]
   for (const [name, text, format] of cases) {
@@ -47,6 +49,7 @@ describe('format detection', () => {
     ['OTLP', { resourceSpans: [] }],
     ['LangSmith', { run_type: 'llm', start_time: '2026-10-18T09:14:00' }],
     ['OpenAI Agents', { object: 'trace.span', id: 'span_1' }],
+    ['Claude Code', { type: 'user', sessionId: 's1', uuid: 'u1' }],
   ])('reads Trailview JSONL whose payloads hold %s keys as JSONL', (_, payload) => {
     const text = [runStart, line({ type: 'tool.call', id: 'e2', tool: 'fetch_trace', duration_ms: 5, status: 'ok', output: payload })].join('\n')
     const result = parseLog(text)

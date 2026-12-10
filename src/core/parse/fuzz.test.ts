@@ -5,14 +5,16 @@ import { parseJsonl } from './jsonl.ts'
 import { parseOtlp } from './otel.ts'
 import { parseLangSmith } from './langsmith.ts'
 import { parseOpenAiAgents } from './openai-agents.ts'
+import { parseClaudeCode } from './claude-code.ts'
 import { buildRuns } from '../model/run.ts'
 import { KNOWN_EVENT_TYPES } from '../schema/events.ts'
 import JSONL_SAMPLE from '../../../samples/dev-lead-subagents.jsonl?raw'
 import OTLP_TEXT from '../../../samples/otel-support-refund.json?raw'
 import LANGSMITH_TEXT from '../../../samples/langsmith-sql-analyst.json?raw'
 import AGENTS_TEXT from '../../../samples/openai-agents-support-triage.json?raw'
+import CLAUDE_CODE_TEXT from '../../../samples/claude-code-flaky-test.jsonl?raw'
 
-// Property tests for the four importers. Logs come from other people's
+// Property tests for the five importers. Logs come from other people's
 // tools, so a broken or hostile file must never throw: the parser reports
 // issues and the viewer still builds runs from whatever was valid.
 
@@ -131,7 +133,7 @@ describe('parser fuzzing', { timeout: 120_000 }, () => {
     fc.assert(
       fc.property(anyJson, (value) => {
         const text = JSON.stringify(value) ?? 'null'
-        for (const parse of [parseJsonl, parseOtlp, parseLangSmith, parseOpenAiAgents]) checkResult(text, parse(text))
+        for (const parse of [parseJsonl, parseOtlp, parseLangSmith, parseOpenAiAgents, parseClaudeCode]) checkResult(text, parse(text))
       }),
       { numRuns: RUNS },
     )
@@ -200,6 +202,29 @@ describe('parser fuzzing', { timeout: 120_000 }, () => {
       fc.property(mutated(items), (doc) => {
         const text = Array.isArray(doc) ? doc.map((l) => JSON.stringify(l) ?? '').join('\n') : (JSON.stringify(doc) ?? '')
         checkResult(text, parseOpenAiAgents(text))
+      }),
+      { numRuns: RUNS },
+    )
+  })
+
+  it('Claude Code: a transcript with fields replaced or removed never throws', () => {
+    const lines = CLAUDE_CODE_TEXT.trim().split('\n').map((l) => JSON.parse(l) as unknown)
+    fc.assert(
+      fc.property(mutated(lines), (doc) => {
+        const text = Array.isArray(doc) ? doc.map((l) => JSON.stringify(l) ?? '').join('\n') : (JSON.stringify(doc) ?? '')
+        checkResult(text, parseClaudeCode(text))
+        checkResult(text, parseLog(text))
+      }),
+      { numRuns: RUNS },
+    )
+  })
+
+  it('Claude Code: lines cut short or shuffled never throw', () => {
+    const lines = CLAUDE_CODE_TEXT.trim().split('\n')
+    fc.assert(
+      fc.property(fc.shuffledSubarray(lines), fc.nat(), (picked, cut) => {
+        const text = picked.map((l, i) => (i === 0 ? l.slice(0, cut % (l.length + 1)) : l)).join('\n')
+        checkResult(text, parseClaudeCode(text))
       }),
       { numRuns: RUNS },
     )

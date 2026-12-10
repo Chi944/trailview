@@ -4,7 +4,8 @@ This guide gets one of your own agent runs into Trailview. Pick the route that m
 
 1. [Your agent already emits OpenTelemetry](#1-from-opentelemetry): save the traces to a file and open it.
 2. [Your agent runs on LangChain or LangGraph with LangSmith](#2-from-langsmith): export a trace with the LangSmith SDK and open it.
-3. [Neither](#3-write-trailview-jsonl-yourself): add a few lines of logging that write Trailview's own JSONL format.
+3. [You want to see what Claude Code did](#3-from-claude-code): open a session file from your home directory as it is.
+4. [None of these](#4-write-trailview-jsonl-yourself): add a few lines of logging that write Trailview's own JSONL format.
 
 Whichever route you take, open the file at [chi944.github.io/trailview](https://chi944.github.io/trailview/) or in a local copy (`npm run dev`). Drop it on the page or use the file picker. The file is read inside your browser tab and is never uploaded, and Trailview works out the format from the content, so the file name and extension do not matter.
 
@@ -65,7 +66,19 @@ The trace id is in the LangSmith URL of the trace, or in `run.trace_id`. To expo
 
 The API key is only used by your script to talk to LangSmith; Trailview itself never sees it.
 
-## 3. Write Trailview JSONL yourself
+## 3. From Claude Code
+
+Claude Code already writes every session to disk, one JSONL file per session, so there is nothing to export. The files are in `~/.claude/projects/` (`%USERPROFILE%\.claude\projects\` on Windows), in a folder named after the project's path, and each file is named after the session id. The most recent file in a project's folder is the last session you ran there:
+
+```sh
+ls -t ~/.claude/projects/*/*.jsonl | head -5
+```
+
+Open one and Trailview shows each response as a model call with its tokens and estimated cost, each tool with its input, output and time, sub-agents (Task calls) nested with their own calls, API errors Claude Code retried folded into the call that succeeded, and every tool you rejected at a permission prompt as a rejected approval with the reason you typed. A tool that was still running when the session stopped shows as unfinished. The mapping is in [the Claude Code mapping](schema.md#claude-code-import).
+
+Session files hold your prompts, file contents and command output. Trailview reads them in the tab and never uploads them, but check before you attach one to an issue.
+
+## 4. Write Trailview JSONL yourself
 
 Trailview's own format is one JSON object per line. Write each line when the thing it describes has finished, and append it to a file. Here is a complete, minimal run: a start, one model call that asks for a tool, the tool call, a final model call and an end.
 

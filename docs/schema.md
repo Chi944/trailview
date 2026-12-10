@@ -290,6 +290,34 @@ See [`samples/openai-agents-support-triage.json`](../samples/openai-agents-suppo
 
 ---
 
+## Claude Code import
+
+Claude Code keeps every session as a JSONL file in `~/.claude/projects/<project>/<session-id>.jsonl`, one record per line. Trailview opens these files as they are. It recognises one from its first records: `type` is `user`, `assistant` or `system` and there is a `sessionId` (a leading `summary` or `file-history-snapshot` line is skipped).
+
+| Claude Code | Trailview |
+|---|---|
+| a `sessionId` | one run, with that id as the `run_id`; a file holding several sessions gives several runs |
+| the session's first record, `version`, `cwd`, `gitBranch` and a `summary` line | `run.start`: agent `Claude Code` with that version; `attrs.cwd`, `attrs.git_branch`, `attrs.summary` |
+| the first prompt you typed | the run's `input` |
+| later prompts | a `log` row, "User: …" |
+| `assistant` lines that share a `message.id` (one response is written one content block per line) | one `model.call`, `provider: "anthropic"`, timed from the record before it to the response's last line; text, `thinking` and `tool_use` blocks become `output.text`, `output.thinking` and `output.tool_calls`; the last `stop_reason` and `usage` are kept |
+| `usage.cache_read_input_tokens`, `usage.cache_creation_input_tokens` | `cache_read_tokens`, `cache_write_tokens` (Anthropic already counts them apart from `input_tokens`) |
+| a `tool_use` block and the `tool_result` that answers it | `tool.call`: `tool` from `name`, `input`, `output` from the result's text, `status: "error"` when `is_error`; timed from the `tool_use` line to the result; the record's `toolUseResult` is kept in `attrs.result`, without `originalFile` |
+| a `Task` or `Agent` tool call | `agent.call`, named from `subagent_type` (else `description`), with the sub-agent's answer as `output` |
+| sidechain records (`isSidechain: true`) | the sub-agent's own calls, nested under the `Task` call whose result has the same `agentId`, else the one running at that time; each sub-agent counts its own steps |
+| a `tool_result` that says "The user doesn't want to proceed with this tool use" | an `approval.request` (action: the tool, summary: its command or file) and a rejected `approval.decision` by a human, with what you typed as the `reason`; no `tool.call`, since the tool never ran |
+| `system` records of subtype `api_error` | a failed `model.call` with the provider's error type, message and status code, which the next model call retries (`attempt`, `retry_of`) |
+| other `system` records at level `error`; assistant messages Claude Code wrote itself (`isApiErrorMessage`, model `<synthetic>`) | an `error` row |
+| `compact_boundary` records, and "[Request interrupted by user]" | a `log` row |
+
+Each response that is not a retry starts a new step. Records Claude Code marks `isMeta` and repeated records with a `uuid` already read (a resumed session repeats earlier ones) are skipped. Costs are estimated from the viewer's price table and marked "est.".
+
+A `tool_use` with no result means the session stopped while that tool ran: it becomes a `tool.start` and shows as unfinished, and the run has no `run.end`. Otherwise the run ends with the time of its last record and the last text the main conversation produced as its `output`. Claude Code logs no approval for a tool you allowed, so only rejections show in the approvals lane.
+
+See [`samples/claude-code-flaky-test.jsonl`](../samples/claude-code-flaky-test.jsonl) for a complete session.
+
+---
+
 ## Example run (13 events)
 
 This is a condensed version of the run bundled as [`samples/oncall-digest.jsonl`](../samples/oncall-digest.jsonl), and is kept verbatim in [`src/test/schema-example.jsonl`](../src/test/schema-example.jsonl), where the unit tests check it against the table below; the bundled file adds a log lookup, an on-call schedule lookup, full prompts and outputs, and costs at current list prices. An on-call digest agent looks up yesterday's failed jobs (the first lookup times out and is retried), drafts an email to the whole engineering list, gets **rejected**, re-targets the on-call engineer, gets **approved**, sends, and finishes. Prices are illustrative.
