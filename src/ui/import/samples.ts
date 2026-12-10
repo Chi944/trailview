@@ -53,4 +53,9 @@ export const SAMPLES: Sample[] = [
     title: 'OpenAI Agents SDK trace: triage hands a damaged-order refund to another agent, which waits for approval',
     load: () => text(import('../../../samples/openai-agents-support-triage.json?raw')),
   },
+  {
+    file: 'claude-code-flaky-test.jsonl',
+    title: 'Claude Code session: a sub-agent finds a rounding bug, an overloaded API retry, and a rejected git push',
+    load: () => text(import('../../../samples/claude-code-flaky-test.jsonl?raw')),
+  },
 ]
