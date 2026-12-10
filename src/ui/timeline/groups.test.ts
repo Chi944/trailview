@@ -3,7 +3,7 @@ import sample from '../../test/schema-example.jsonl?raw'
 import { parseJsonl } from '../../core/parse/jsonl.ts'
 import { buildRuns } from '../../core/model/run.ts'
 import { NO_FILTERS } from '../../core/filter.ts'
-import { groupItems, hitIds, moveSelection, stepHit, visibleIds } from './groups.ts'
+import { errorIds, groupItems, hitIds, moveSelection, stepHit, visibleIds } from './groups.ts'
 import { at, ev, runsFrom } from '../../test/helpers.ts'
 
 const run = buildRuns(parseJsonl(sample).events)[0]!
@@ -104,5 +104,15 @@ describe('stepHit', () => {
 
   it('returns nothing without hits', () => {
     expect(stepHit(order, [], 'a', 1)).toBeUndefined()
+  })
+})
+
+describe('errorIds', () => {
+  it('lists the rows that failed, in order, and only those shown', () => {
+    const ids = errorIds(groups)
+    expect(ids.length).toBeGreaterThan(0)
+    const order = groups.flatMap((g) => g.items.map((i) => i.id))
+    expect(ids).toEqual(order.filter((id) => ids.includes(id)))
+    expect(errorIds(groupItems(run.items, { ...NO_FILTERS, hidden: ['tool', 'model', 'error'] }))).toEqual([])
   })
 })
